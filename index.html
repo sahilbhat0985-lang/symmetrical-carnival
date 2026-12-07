@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Window & Door Calculator + Design</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+  body { background:#eef2f7; padding:15px; max-width:520px; margin:auto; padding-bottom:30px; }
+
+  h1 { font-size:22px; text-align:center; margin-bottom:15px; color:#1a237e; }
+  
+  .category-tabs { display: flex; gap: 10px; margin-bottom: 15px; }
+  .cat-btn { flex: 1; padding: 12px; font-size: 18px; font-weight: bold; background: #fff; color: #555; border: 2px solid #ccc; border-radius: 10px; cursor: pointer; transition: all 0.2s; }
+  .cat-btn.active { background: #1a237e; color: #fff; border-color: #1a237e; }
+
+  .card { background:#fff; border-radius:12px; padding:15px; margin-bottom:12px; box-shadow:0 2px 8px rgba(0,0,0,.08); }
+  h3 { font-size:18px; color:#333; margin-bottom:12px; border-bottom:2px solid #eee; padding-bottom:5px; }
+
+  .row { display:flex; gap:8px; margin-bottom:10px; }
+  .row input, .row select { flex:1; padding:12px; border-radius:8px; border:1px solid #ccc; font-size:16px; width: 100%; margin-bottom: 0; outline:none; }
+  .row input:focus, .row select:focus { border-color:#1a237e; }
+  
+  button.action-btn { width:100%; padding:14px; border-radius:8px; border:none; font-size:18px; font-weight:bold; cursor:pointer; margin-bottom:10px; }
+  .btn-add { background:#1a237e; color:#fff; }
+  .btn-next-floor { background:#00bcd4; color:#fff; margin-top:10px; width: 100%; padding:14px; border-radius:8px; border:none; font-size:18px; font-weight:bold; cursor:pointer; margin-bottom:10px;}
+  
+  .btn-img { background:#ff9800; color:#fff; }
+  .btn-clear { background:#ffebee; color:#c62828; }
+  .btn-copy { background:#2e7d32; color:#fff; }
+  .btn-design { background:#9c27b0; color:#fff; }
+
+  .diary-paper {
+    background-color: #fff;
+    background-image: repeating-linear-gradient(#e0e0e0 0px, #e0e0e0 1px, transparent 1px, transparent 40px);
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .diary-row {
+    display: flex; justify-content: space-between; align-items: center;
+    min-height: 40px; line-height: 40px; font-size: 18px; font-weight: 600;
+    color: #222; padding: 0 15px; font-family: 'Courier New', Courier, monospace;
+    border-bottom: 1px dashed #eee;
+  }
+  .diary-row:last-child { border-bottom: none; }
+  .diary-row span:last-child { color: #1a237e; }
+  
+  .section-title {
+    font-size: 16px; font-weight: bold; color: #c62828;
+    background: #ffebee; padding: 8px 15px; border-bottom: 1px solid #ccc;
+  }
+
+  .win-list-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 15px; border-bottom: 1px solid #eee;
+    font-size: 15px; font-weight: bold; font-family: 'Courier New', Courier, monospace;
+  }
+  .win-list-item:last-child { border-bottom: none; }
+  .w-col { flex: 1; text-align: center; }
+  .w-col:first-child { text-align: left; }
+  .w-col:last-child { text-align: right; color: #2e7d32; font-size: 18px; }
+  
+  .header-row { background: #f8f9fa; font-size: 13px; color: #555; border-bottom: 2px solid #ccc; }
+
+  .grand-total-card {
+    background: #e8f5e9; border: 2px solid #2e7d32; border-radius: 12px;
+    padding: 20px; text-align: center; margin-bottom: 15px;
+  }
+  .grand-total-card h2 { color: #2e7d32; font-size: 20px; margin-bottom: 5px; }
+  .grand-total-card .total-number { font-size: 36px; font-weight: bold; color: #1b5e20; }
+
+  /* Design Canvas Page */
+  #designPage { display: none; }
+  .canvas-container {
+    background: #fff;
+    border: 2px dashed #9c27b0;
+    border-radius: 12px;
+    margin-bottom: 15px;
+    position: relative;
+    background-image: linear-gradient(#f0f0f0 1px, transparent 1px), linear-gradient(90deg, #f0f0f0 1px, transparent 1px);
+    background-size: 20px 20px;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 400px;
+    touch-action: none;
+    cursor: crosshair;
+  }
+  .design-controls { display: flex; gap: 10px; }
+  .design-controls button { flex: 1; }
+</style>
+</head>
+<body>
+
+<!-- DESIGN PAGE -->
+<div id="designPage">
+    <h1>🎨 Window Design</h1>
+    <div class="canvas-container">
+        <canvas id="designCanvas"></canvas>
+    </div>
+    
+    <div class="design-controls">
+        <button class="action-btn" style="background:#f44336; color:white;" onclick="undoLastLine()">↩️ Undo</button>
+        <button class="action-btn" style="background:#c62828; color:white;" onclick="clearCanvas()">🗑️ Clear</button>
+    </div>
+    <button class="action-btn btn-img" onclick="downloadDesign()">📸 Save Design Image</button>
+    <button class="action-btn" style="background:#555;" onclick="closeDesignPage()">⬅️ Back to App</button>
+</div>
+
+<!-- MAIN APP PAGE -->
+<div id="mainApp">
+    <h1 id="mainTitle">🪟 Window Calculator</h1>
+
+    <div class="category-tabs">
+        <button class="cat-btn active" id="tab-windows" onclick="switchCategory('windows')">🪟 Windows</button>
+        <button class="cat-btn" id="tab-doors" onclick="switchCategory('doors')">🚪 Doors</button>
+    </div>
+
+    <div id="mainPage">
+      <div class="card">
+        <h3>Naya Size Add Karein</h3>
+        <div class="row"><select id="floorSelect"></select></div>
+        <div class="row">
+          <input type="number" id="width" placeholder="Width">
+          <input type="number" id="height" placeholder="Height">
+        </div>
+        <div class="row">
+          <input type="number" id="design" placeholder="D (Bahar)">
+          <input type="number" id="jaali" placeholder="J (Jaali)">
+        </div>
+        <button class="action-btn btn-add" onclick="addWindow()">➕ Add Karein</button>
+      </div>
+
+      <div id="captureArea"><div id="floorsContainer"></div></div>
+
+      <button class="btn-next-floor" onclick="addNextFloor()">➕ Next Floor Add Karein</button>
+
+      <div class="grand-total-card" id="grandTotalSection" style="display:none;">
+        <h2 id="grandTotalTitle">🏢 Total All Windows (Sab Floors)</h2>
+        <div class="total-number" id="grandTotalCount">0</div>
+      </div>
+
+      <div class="card" id="sizeListSection" style="display:none; margin-top:12px;">
+        <h3>📊 Total Hisaab / Size List (All Floors)</h3>
+        <div class="diary-paper" id="sizeList"></div>
+      </div>
+
+      <div class="card" id="actionSection" style="display:none;">
+        <button class="action-btn btn-img" id="downloadBtn" onclick="downloadImage()">📸 Image Banayein (Download)</button>
+        <button class="action-btn btn-copy" onclick="copyForAI()">📋 Copy Sizes for AI Optimizer</button>
+        <button class="action-btn btn-design" onclick="openDesignPage()">🎨 Windows Design (Draw)</button>
+        <button class="action-btn btn-clear" onclick="clearAll()">🗑️ Sab Clear Karein</button>
+      </div>
+    </div>
+</div>
+
+<script>
+  let appData = JSON.parse(localStorage.getItem('appData') || 'null');
+  if (!appData || !appData.windows || !appData.doors) {
+      appData = { windows: [{ id: 1, items: [] }], doors: [{ id: 1, items: [] }] };
+  }
+  let currentCategory = 'windows';
+
+  function save() { localStorage.setItem('appData', JSON.stringify(appData)); render(); }
+
+  function switchCategory(cat) {
+    currentCategory = cat;
+    document.getElementById('tab-windows').classList.remove('active');
+    document.getElementById('tab-doors').classList.remove('active');
+    document.getElementById('tab-' + cat).classList.add('active');
+
+    if (cat === 'windows') {
+        document.getElementById('mainTitle').innerHTML = '🪟 Window Calculator';
+        document.getElementById('grandTotalTitle').innerHTML = '🏢 Total All Windows (Sab Floors)';
+    } else {
+        document.getElementById('mainTitle').innerHTML = '🚪 Door Calculator';
+        document.getElementById('grandTotalTitle').innerHTML = '🏢 Total All Doors (Sab Floors)';
+    }
+
+    const select = document.getElementById('floorSelect');
+    select.innerHTML = '';
+    appData[currentCategory].forEach(f => {
+        const option = document.createElement('option');
+        option.value = f.id;
+        option.text = `${cat === 'windows' ? 'Window' : 'Door'} List ${f.id} (Floor ${f.id})`;
+        select.appendChild(option);
+    });
+    select.value = appData[currentCategory][appData[currentCategory].length - 1].id;
+    render();
+  }
+
+  function addNextFloor() {
+    const floors = appData[currentCategory];
+    const nextId = floors.length + 1;
+    floors.push({ id: nextId, items: [] });
+    save();
+    const select = document.getElementById('floorSelect');
+    const option = document.createElement('option');
+    option.value = nextId;
+    option.text = `${currentCategory === 'windows' ? 'Window' : 'Door'} List ${nextId} (Floor ${nextId})`;
+    select.appendChild(option);
+    select.value = nextId; 
+  }
+
+  function addWindow() {
+    const floors = appData[currentCategory];
+    const floorId = parseInt(document.getElementById('floorSelect').value);
+    const floor = floors.find(f => f.id === floorId);
+    const width = parseFloat(document.getElementById('width').value) || 0;
+    const height = parseFloat(document.getElementById('height').value) || 0;
+    const d = parseFloat(document.getElementById('design').value) || 0;
+    const j = parseFloat(document.getElementById('jaali').value) || 0;
+
+    if (!height || !width) return alert('Width aur Height daalein!');
+    let qty = d + j;
+    if (qty === 0) qty = 1; 
+
+    const existingIndex = floor.items.findIndex(w => w.height === height && w.width === width);
+
+    if (existingIndex !== -1) {
+      floor.items[existingIndex].d += d;
+      floor.items[existingIndex].j += j;
+      floor.items[existingIndex].count += qty;
+    } else {
+      floor.items.push({ width, height, d, j, count: qty });
+    }
+
+    document.getElementById('width').value = '';
+    document.getElementById('height').value = '';
+    document.getElementById('design').value = '';
+    document.getElementById('jaali').value = '';
+    save();
+  }
+
+  function clearAll() {
+    if(confirm(`Clear all ${currentCategory} data?`)) {
+      appData[currentCategory] = [{ id: 1, items: [] }];
+      save();
+      document.getElementById('floorSelect').innerHTML = `<option value="1">${currentCategory === 'windows' ? 'Window' : 'Door'} List 1 (Floor 1)</option>`;
+    }
+  }
+
+  function downloadImage() {
+    const captureArea = document.getElementById('captureArea');
+    const btn = document.getElementById('downloadBtn');
+    btn.innerHTML = "⏳..."; btn.disabled = true;
+    setTimeout(() => {
+      html2canvas(captureArea, { backgroundColor: "#eef2f7", scale: 2 }).then(canvas => {
+        const link = document.createElement('a');
+        link.download = `${currentCategory}-Hisaab.jpg`;
+        link.href = canvas.toDataURL("image/jpeg", 0.9);
+        link.click();
+        btn.innerHTML = "📸 Image Banayein (Download)"; btn.disabled = false;
+      });
+    }, 100);
+  }
+
+  function render() {
+    const floors = appData[currentCategory];
+    const floorsContainer = document.getElementById('floorsContainer');
+    const sizeListSection = document.getElementById('sizeListSection');
+    const actionSection = document.getElementById('actionSection');
+    const grandTotalSection = document.getElementById('grandTotalSection');
+    const grandTotalCount = document.getElementById('grandTotalCount');
+    const sizeListDiv = document.getElementById('sizeList');
+    const select = document.getElementById('floorSelect');
+
+    let totalItemsCount = 0;
+    floors.forEach(f => totalItemsCount += f.items.length);
+
+    if (totalItemsCount === 0) {
+      floorsContainer.innerHTML = '';
+      sizeListSection.style.display = 'none';
+      actionSection.style.display = 'none';
+      grandTotalSection.style.display = 'none';
+      return;
+    }
+
+    let floorsHtml = '';
+    let overallTotal = 0; 
+
+    floors.forEach(floor => {
+        if(floor.items.length === 0) return;
+        let floorTotal = 0;
+        floor.items.forEach(w => floorTotal += w.count);
+        overallTotal += floorTotal; 
+
+        floorsHtml += `<div class="card" style="margin-bottom:12px;">
+            <h3>📝 Total Hisaab / ${currentCategory === 'windows' ? 'Window' : 'Door'} List ${floor.id}</h3>
+            <div class="diary-paper">
+                <div class="win-list-item header-row">
+                    <div class="w-col">W</div><div class="w-col">H</div><div class="w-col">D</div><div class="w-col">J</div><div class="w-col">Qty</div>
+                </div>`;
+        
+        floor.items.forEach(w => {
+            floorsHtml += `
+                <div class="win-list-item">
+                    <div class="w-col">${w.width}</div><div class="w-col">${w.height}</div>
+                    <div class="w-col">${w.d || '-'}</div><div class="w-col">${w.j || '-'}</div>
+                    <div class="w-col">x${w.count}</div>
+                </div>`;
+        });
+
+        floorsHtml += `
+            <div class="win-list-item" style="background:#e8f5e9; border-top: 2px solid #ccc;">
+                <div class="w-col" style="text-align:left; font-weight:bold; color:#2e7d32;">Total Floor ${floor.id}</div>
+                <div class="w-col" style="text-align:right; font-weight:bold; font-size:18px; color:#2e7d32;">${floorTotal}</div>
+            </div>
+        </div></div>`;
+    });
+    floorsContainer.innerHTML = floorsHtml;
+
+    grandTotalSection.style.display = 'block';
+    grandTotalCount.textContent = overallTotal;
+    sizeListSection.style.display = 'block';
+    actionSection.style.display = 'block';
+
+    let heightTotals = {}, widthTotals = {};
+    floors.forEach(floor => {
+        floor.items.forEach(w => {
+          let hPlus1 = w.height + 1;
+          heightTotals[hPlus1] = (heightTotals[hPlus1] || 0) + (w.count * 2);
+          widthTotals[w.width] = (widthTotals[w.width] || 0) + (w.count * 2);
+        });
+    });
+
+    let sizeHtml = `<div class="section-title">📏 Heights (+1 inch, x2)</div>`;
+    for (let h in heightTotals) sizeHtml += `<div class="diary-row"><span>${h}</span><span>= ${heightTotals[h]}</span></div>`;
+    sizeHtml += `<div class="section-title">📐 Widths (x2)</div>`;
+    for (let w in widthTotals) sizeHtml += `<div class="diary-row"><span>${w}</span><span>= ${widthTotals[w]}</span></div>`;
+    sizeListDiv.innerHTML = sizeHtml;
+  }
+
+  function copyForAI() {
+    const floors = appData[currentCategory];
+    let heightTotals = {}, widthTotals = {};
+    floors.forEach(floor => {
+        floor.items.forEach(w => {
+          let hPlus1 = w.height + 1;
+          heightTotals[hPlus1] = (heightTotals[hPlus1] || 0) + (w.count * 2);
+          widthTotals[w.width] = (widthTotals[w.width] || 0) + (w.count * 2);
+        });
+    });
+    let sizeList = [];
+    for (let h in heightTotals) sizeList.push(`${h}" x ${heightTotals[h]}`);
+    for (let w in widthTotals) sizeList.push(`${w}" x ${widthTotals[w]}`);
+    
+    if(sizeList.length === 0) return alert('Koi data nahi hai!');
+
+    const promptText = `You are a wood cutting-stock optimizer. Stock lengths: 120", 144".\nRules: 0 waste, 18"/17" filler, -0.5" adjust.\nSizes:\n${sizeList.join(', ')}`;
+
+    navigator.clipboard.writeText(promptText).then(() => alert('✅ Copied! Ab AI mein paste karein.'));
+  }
+
+  // ==========================================
+  // DESIGN CANVAS LOGIC (Updated)
+  // ==========================================
+  const canvas = document.getElementById('designCanvas');
+  const ctx = canvas.getContext('2d');
+  
+  let isDrawing = false;
+  let startX = 0, startY = 0;
+  let currentPoints = [];
+  let savedLines = [];
+
+  function openDesignPage() {
+    document.getElementById('mainApp').style.display = 'none';
+    document.getElementById('designPage').style.display = 'block';
+    
+    setTimeout(() => {
+        canvas.width = canvas.offsetWidth;
+        canvas.height = canvas.offsetHeight;
+        redrawCanvas();
+    }, 50);
+  }
+
+  function closeDesignPage() {
+    document.getElementById('designPage').style.display = 'none';
+    document.getElementById('mainApp').style.display = 'block';
+  }
+
+  function getMousePos(e) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+          x: e.clientX - rect.left,
+          y: e.clientY - rect.top
+      };
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+      isDrawing = true;
+      const pos = getMousePos(e);
+      startX = pos.x;
+      startY = pos.y;
+      currentPoints = [{x: startX, y: startY}];
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+      if (!isDrawing) return;
+      const pos = getMousePos(e);
+      currentPoints.push(pos);
+      redrawCanvas();
+  });
+
+  canvas.addEventListener('pointerup', (e) => {
+      if (!isDrawing) return;
+      isDrawing = false;
+      
+      if (currentPoints.length < 2) {
+          currentPoints = [];
+          redrawCanvas();
+          return;
+      }
+
+      const start = currentPoints[0];
+      const end = currentPoints[currentPoints.length - 1];
+      
+      const dx = Math.abs(end.x - start.x);
+      const dy = Math.abs(end.y - start.y);
+      
+      // Point 2 removed: No minimum length check (dx < 15 && dy < 15) here
+
+      // CIRCLE / CURVE DETECTION
+      let maxDeviation = 0;
+      const lineLength = Math.sqrt(dx*dx + dy*dy);
+      if (lineLength > 0) {
+          for (let p of currentPoints) {
+              const dist = Math.abs(dy * p.x - dx * p.y + end.x * start.y - end.y * start.x) / lineLength;
+              if (dist > maxDeviation) maxDeviation = dist;
+          }
+      }
+
+      let newShape;
+      if (maxDeviation > 20) {
+          newShape = { type: 'curve', points: [...currentPoints] };
+      } else {
+          if (dx > dy) {
+              newShape = { type: 'line', x1: start.x, y1: start.y, x2: end.x, y2: start.y };
+          } else {
+              newShape = { type: 'line', x1: start.x, y1: start.y, x2: start.x, y2: end.y };
+          }
+      }
+
+      // Point 1 removed: No overlap check here, allows lines to cross or overlap
+      savedLines.push(newShape);
+
+      currentPoints = [];
+      redrawCanvas();
+  });
+
+  function undoLastLine() {
+      savedLines.pop();
+      redrawCanvas();
+  }
+
+  function clearCanvas() {
+      savedLines = [];
+      currentPoints = [];
+      redrawCanvas();
+  }
+
+  function drawSmoothCurve(points) {
+      if(points.length < 2) return;
+      ctx.beginPath();
+      ctx.moveTo(points[0].x, points[0].y);
+      for (let i = 1; i < points.length - 1; i++) {
+          const xc = (points[i].x + points[i + 1].x) / 2;
+          const yc = (points[i].y + points[i + 1].y) / 2;
+          ctx.quadraticCurveTo(points[i].x, points[i].y, xc, yc);
+      }
+      ctx.lineTo(points[points.length - 1].x, points[points.length - 1].y);
+      ctx.stroke();
+  }
+
+  function redrawCanvas() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      
+      ctx.strokeStyle = '#1a237e';
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      savedLines.forEach(shape => {
+          if (shape.type === 'line') {
+              ctx.beginPath();
+              ctx.moveTo(shape.x1, shape.y1);
+              ctx.lineTo(shape.x2, shape.y2);
+              ctx.stroke();
+          } else if (shape.type === 'curve') {
+              drawSmoothCurve(shape.points);
+          }
+      });
+
+      if (isDrawing && currentPoints.length > 0) {
+          ctx.strokeStyle = '#9c27b0'; 
+          ctx.beginPath();
+          ctx.moveTo(currentPoints[0].x, currentPoints[0].y);
+          for (let i = 1; i < currentPoints.length; i++) {
+              ctx.lineTo(currentPoints[i].x, currentPoints[i].y);
+          }
+          ctx.stroke();
+      }
+  }
+
+  function downloadDesign() {
+      if(savedLines.length === 0) return alert("Pehle koi design banayein!");
+      
+      const tempCanvas = document.createElement('canvas');
+      tempCanvas.width = canvas.width;
+      tempC
